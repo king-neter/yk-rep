@@ -1,0 +1,61 @@
+server:
+  port: 8443
+
+spring:
+  application:
+    name: uap-sso
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+uap:
+  sso:
+    issuer: http://localhost:8443
+    default-login-page-url: http://localhost:5173/login
+    cookie:
+      name: UAP_TGC
+      secure: false
+      same-site: Lax
+      max-age: PT8H
+    ticket:
+      ticket-granting-ticket-time-to-live: PT8H
+      service-ticket-time-to-live: PT2M
+    cors:
+      allowed-origin-patterns:
+        - http://localhost:5173
+        - http://localhost:3000
+      allowed-methods:
+        - GET
+        - POST
+        - OPTIONS
+      allowed-headers:
+        - "*"
+    users:
+      admin:
+        password: "123456"
+        display-name: Administrator
+        attributes:
+          role:
+            - ADMIN
+          department:
+            - UAP
+      casuser:
+        password: "Mellon"
+        display-name: CAS Demo User
+        attributes:
+          role:
+            - USER
+    clients:
+      - id: local-react
+        name: Local React Client
+        service-id: "^(http|https)://localhost(:[0-9]+)?(/.*)?$"
+        login-page-url:
+        enabled: true
+      - id: custom-login-demo
+        name: Custom Login Demo
+        service-id: "^http://localhost:3000(/.*)?$"
+        login-page-url: http://localhost:3000/login
+        enabled: true
