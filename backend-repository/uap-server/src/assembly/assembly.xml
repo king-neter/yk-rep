@@ -9,7 +9,7 @@
 
     <files>
         <file>
-            <source>${project.build.directory}/${project.build.finalName}.jar</source>
+            <source>${project.build.directory}/${project.build.finalName}.war</source>
             <outputDirectory>.</outputDirectory>
             <fileMode>0755</fileMode>
         </file>
@@ -27,6 +27,11 @@
             <fileMode>0644</fileMode>
         </fileSet>
         <fileSet>
+            <directory>${project.build.outputDirectory}/services</directory>
+            <outputDirectory>config/services</outputDirectory>
+            <fileMode>0644</fileMode>
+        </fileSet>
+        <fileSet>
             <directory>${project.basedir}</directory>
             <outputDirectory>.</outputDirectory>
             <includes>
@@ -36,13 +41,4 @@
             </includes>
         </fileSet>
     </fileSets>
-
-    <dependencySets>
-        <dependencySet>
-            <outputDirectory>lib</outputDirectory>
-            <useProjectArtifact>false</useProjectArtifact>
-            <unpack>false</unpack>
-            <scope>runtime</scope>
-        </dependencySet>
-    </dependencySets>
 </assembly>

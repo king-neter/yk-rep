@@ -1,0 +1,16 @@
+{
+  "@class": "org.apereo.cas.services.CasRegisteredService",
+  "serviceId": "^(http|https)://localhost(:[0-9]+)?(/.*)?$",
+  "name": "UAP Local Applications",
+  "id": 10000001,
+  "description": "Local development applications allowed to use UAP CAS.",
+  "evaluationOrder": 1000,
+  "attributeReleasePolicy": {
+    "@class": "org.apereo.cas.services.ReturnAllAttributeReleasePolicy"
+  },
+  "accessStrategy": {
+    "@class": "org.apereo.cas.services.DefaultRegisteredServiceAccessStrategy",
+    "enabled": true,
+    "ssoEnabled": true
+  }
+}

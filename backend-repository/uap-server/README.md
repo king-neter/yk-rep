@@ -1,13 +1,18 @@
-# UAP SSO
+# UAP Server
 
-UAP SSO backend is a Spring Boot based single sign-on server with REST-first APIs.
+UAP Server is a CAS overlay based single sign-on server with UAP database-backed
+authentication customizations.
 
 - Backend: Spring Boot `3.4.4`, JDK `21`
-- CAS compatibility: `/login`, `/serviceValidate`, `/p3/serviceValidate`
-- API login: `/api/sso/login`
+- CAS server: Apereo CAS `7.2.2`
+- CAS endpoints: `/login`, `/logout`, `/serviceValidate`, `/p3/serviceValidate`
 - Frontend sibling project: `../../frontend-repository`
 - Build output: `target/uap-server.tar.gz`
 - Maven local repository: `D:\Local_Repository`
+
+`uap-server.war` is a Spring Boot executable WAR with embedded Tomcat. Production
+deployment should run it with `java -jar` and external configuration files. Do
+not deploy it as a traditional WAR inside a standalone Tomcat container.
 
 ## Backend
 
@@ -17,18 +22,24 @@ Build:
 mvn clean package -DskipTests
 ```
 
-The module includes `.mvn/maven.config`, so Maven uses `D:\Local_Repository`
-without requiring `-Dmaven.repo.local` on every command.
+When building all backend modules from `../pom.xml`, run:
 
-The deployment package separates the application jar, runtime dependencies,
+```bash
+cd ..
+mvn clean package -DskipTests
+```
+
+The deployment package contains the executable CAS overlay WAR, externalized
 configuration, and scripts:
 
 ```text
 target/uap-server.tar.gz
   uap-server/
-    uap-server.jar
-    lib/
+    uap-server.war
     config/
+      application.yml
+      log4j2.xml
+      services/
     bin/
 ```
 
@@ -36,19 +47,68 @@ Run after extracting:
 
 ```bash
 tar -xf target/uap-server.tar.gz -C target
-target/uap-server/bin/run.sh start
+target/uap-server/bin/run.sh
+```
+
+The startup scripts load external application and logging configuration:
+
+```text
+--spring.config.location=file:./config/
+--logging.config=file:./config/log4j2.xml
 ```
 
 IDEA main class:
 
 ```text
-com.yqtek.uap.server.UapServerApplication
+org.apereo.cas.web.CasWebApplication
 ```
 
 Default backend address:
 
 ```text
 http://localhost:8443
+```
+
+## Database
+
+Login users are loaded from MySQL instead of `application.yml`. Create the
+database and application user with an administrator account:
+
+```text
+src/main/resources/db/mysql/uap-database-user.sql
+```
+
+Replace `replace-with-uap-password` with the deployment password before
+executing the script. Then create the UAP tables with:
+
+```text
+src/main/resources/db/mysql/uap_mysql_schema.sql
+```
+
+For local development, initialize the UAP application, administrator role and
+test administrator users with:
+
+```text
+src/main/resources/db/mysql/uap-dev-login-user.sql
+```
+
+Runtime database and Redis settings are read from environment variables:
+
+```text
+UAP_DB_URL
+UAP_DB_USERNAME
+UAP_DB_PASSWORD
+UAP_REDIS_HOST
+UAP_REDIS_PORT
+UAP_REDIS_PASSWORD
+UAP_REDIS_DATABASE
+```
+
+Default service addresses are:
+
+```text
+MySQL: jdbc:mysql://192.168.176.130:3306/uap
+Redis: 192.168.176.130:7890
 ```
 
 ## Frontend
@@ -65,43 +125,7 @@ Default frontend address:
 http://localhost:5173/login
 ```
 
-## API
-
-Login:
-
-```http
-POST http://localhost:8443/api/sso/login
-Content-Type: application/json
-```
-
-```json
-{
-  "username": "casuser",
-  "password": "Mellon",
-  "service": "http://localhost:3000"
-}
-```
-
-The response sets an HttpOnly `UAP_TGC` cookie. When `service` is supplied, the response includes a service ticket and `redirectUrl`.
-
-Current user:
-
-```http
-GET http://localhost:8443/api/sso/me
-```
-
-Issue service ticket from an existing SSO session:
-
-```http
-POST http://localhost:8443/api/sso/service-ticket
-Content-Type: application/json
-```
-
-```json
-{
-  "service": "http://localhost:3000"
-}
-```
+## CAS Protocol
 
 Validate service ticket:
 
@@ -109,40 +133,19 @@ Validate service ticket:
 GET http://localhost:8443/serviceValidate?service=http://localhost:3000&ticket=ST-xxx
 ```
 
-## Custom Login Pages
-
-Client systems can replace the default UAP login page by configuring `login-page-url` in:
-
-```text
-src/main/resources/application.yml
-```
-
-Example:
-
-```yaml
-uap:
-  sso:
-    clients:
-      - id: custom-login-demo
-        name: Custom Login Demo
-        service-id: "^http://localhost:3000(/.*)?$"
-        login-page-url: http://localhost:3000/login
-        enabled: true
-```
-
-When a client redirects to:
+Login starts at:
 
 ```text
 http://localhost:8443/login?service=http://localhost:3000
 ```
 
-UAP redirects to the client's custom login page if configured. That page should call `POST /api/sso/login` with the same `service`.
+The CAS webflow handles credentials and issues service tickets for configured
+services.
 
 ## Test Accounts
 
-Configured in `src/main/resources/application.yml`:
+Local test accounts are inserted only in test resources. Runtime accounts must
+be created in `t_uap_user` and `t_uap_user_attribute`.
 
-```text
-admin / 123456
-casuser / Mellon
-```
+For local development, run `src/main/resources/db/mysql/uap-dev-login-user.sql`
+to create `admin` / `admin123`.

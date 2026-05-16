@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:uap_sso;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  sql:
+    init:
+      mode: always
+
+uap:
+  sso:
+    issuer: http://localhost:8443
+    default-login-page-url: http://localhost:5173/login
+    cookie:
+      name: UAP_TGC
+      secure: false
+      same-site: Lax
+      max-age: PT8H
+    ticket:
+      ticket-granting-ticket-time-to-live: PT8H
+      service-ticket-time-to-live: PT2M
+    clients:
+      - id: local-react
+        name: Local React Client
+        service-id: "^(http|https)://localhost(:[0-9]+)?(/.*)?$"
+        login-page-url:
+        enabled: true

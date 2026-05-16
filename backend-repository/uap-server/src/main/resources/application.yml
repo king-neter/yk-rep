@@ -1,9 +1,57 @@
 server:
   port: 8443
+  servlet:
+    context-path: /
+
+cas:
+  server:
+    name: http://localhost:8443
+    prefix: http://localhost:8443
+  service-registry:
+    core:
+      init-from-json: true
+    json:
+      location: file:${UAP_CAS_SERVICE_REGISTRY:./config/services}
+  ticket:
+    registry:
+      redis:
+        enabled: ${UAP_REDIS_TICKET_REGISTRY_ENABLED:false}
+        host: ${UAP_REDIS_HOST:192.168.176.130}
+        port: ${UAP_REDIS_PORT:7890}
+        password: ${UAP_REDIS_PASSWORD:DkDAfzgJnMX}
+        database: ${UAP_REDIS_DATABASE:0}
+  webflow:
+    crypto:
+      encryption:
+        key-size: 128
 
 spring:
   application:
     name: uap-sso
+  main:
+    allow-bean-definition-overriding: true
+  autoconfigure:
+    exclude:
+      - org.apereo.cas.config.CasRedisTicketRegistryAutoConfiguration
+  cloud:
+    config:
+      enabled: false
+  datasource:
+    url: ${UAP_DB_URL:jdbc:mysql://192.168.176.130:3306/uap?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true}
+    username: ${UAP_DB_USERNAME:uap}
+    password: ${UAP_DB_PASSWORD:DkDAfzgJnMX}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${UAP_REDIS_HOST:192.168.176.130}
+      port: ${UAP_REDIS_PORT:7890}
+      password: ${UAP_REDIS_PASSWORD:DkDAfzgJnMX}
+      database: ${UAP_REDIS_DATABASE:0}
+      repositories:
+        enabled: false
+  sql:
+    init:
+      mode: never
 
 management:
   endpoints:
@@ -33,21 +81,6 @@ uap:
         - OPTIONS
       allowed-headers:
         - "*"
-    users:
-      admin:
-        password: "123456"
-        display-name: Administrator
-        attributes:
-          role:
-            - ADMIN
-          department:
-            - UAP
-      casuser:
-        password: "Mellon"
-        display-name: CAS Demo User
-        attributes:
-          role:
-            - USER
     clients:
       - id: local-react
         name: Local React Client

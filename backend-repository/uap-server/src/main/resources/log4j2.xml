@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN" monitorInterval="60">
+    <Properties>
+        <Property name="APP_NAME">uap-server</Property>
+        <Property name="LOG_PATH">${sys:uap.logging.path:-./logs}</Property>
+        <Property name="ARCHIVE_PATH">${sys:uap.logging.archive.path:-${LOG_PATH}/archive}</Property>
+        <Property name="MAX_FILE_SIZE">${sys:uap.logging.max.file.size:-100 MB}</Property>
+        <Property name="MAX_HISTORY">${sys:uap.logging.max.history:-30d}</Property>
+        <Property name="LOG_PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{64} - %msg%n%throwable</Property>
+    </Properties>
+
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="${LOG_PATTERN}"/>
+        </Console>
+
+        <RollingFile name="File"
+                     fileName="${LOG_PATH}/${APP_NAME}.log"
+                     filePattern="${ARCHIVE_PATH}/${APP_NAME}-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="${LOG_PATTERN}"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="${MAX_FILE_SIZE}"/>
+            </Policies>
+            <DefaultRolloverStrategy fileIndex="min" max="100">
+                <Delete basePath="${ARCHIVE_PATH}" maxDepth="1">
+                    <IfFileName glob="${APP_NAME}-*.log.gz"/>
+                    <IfLastModified age="${MAX_HISTORY}"/>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+    </Appenders>
+
+    <Loggers>
+        <Logger name="com.yqtek.uap" level="${sys:uap.logging.level:-INFO}" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="File"/>
+        </Logger>
+
+        <Logger name="org.apereo.cas" level="${sys:cas.logging.level:-INFO}"/>
+        <Logger name="org.springframework" level="${sys:spring.logging.level:-WARN}"/>
+
+        <Root level="${sys:root.logging.level:-INFO}">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="File"/>
+        </Root>
+    </Loggers>
+</Configuration>
